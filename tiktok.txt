@@ -1,0 +1,79 @@
+{set:start|{unix}{set:raw|{eval:{text:https://tiktok-api-proxy-secure-1547345324345.issam1996kech.workers.dev/?username={args}}}{set:end|{unix}}}}
+
+{js:
+let raw = discord.variables.raw;
+
+// If API returned nothing
+if (!raw || raw === "undefined" || raw.trim() === "") {
+  console.log(JSON.stringify({
+    embeds: [{
+      color: 0xff0000,
+      description: "❌ TikTok API returned no data.\nUser may not exist."
+    }]
+  }));
+  return;
+}
+
+let data;
+try {
+  data = JSON.parse(raw);
+} catch (e) {
+  console.log(JSON.stringify({
+    embeds: [{
+      color: 0xff0000,
+      description: "❌ Failed to parse TikTok API response.\nResponse was not valid JSON."
+    }]
+  }));
+  return;
+}
+
+// If profile is missing
+if (!data.profile) {
+  console.log(JSON.stringify({
+    embeds: [{
+      color: 0xff0000,
+      description: "❌ Couldn't find that TikTok profile."
+    }]
+  }));
+  return;
+}
+
+const p = data.profile;
+const s = data.stats;
+
+// SUCCESS EMBED
+console.log(JSON.stringify({
+  embeds: [
+    {
+      author: {
+        name: `${p.Nickname} (${p.Username})`,
+        icon_url: p["Avatar URL"],
+        url: `https://www.tiktok.com/@${p.Username.replace("@","")}`
+      },
+      color: Math.floor(Math.random() * 256 ** 3),
+      thumbnail: { url: p["Avatar URL"] },
+      description:
+        `**About:** ${p.About || "No bio"}\n` +
+        `**Country:** ${p.Country}\n` +
+        `**Language:** ${p.Language}\n\n` +
+        `**Followers:** ${s.Followers}\n` +
+        `**Following:** ${s.Following}\n` +
+        `**Hearts:** ${s.Hearts}\n` +
+        `**Videos:** ${s.Videos}\n` +
+        `**Friends:** ${s.Friends}`,
+      footer: {
+        text:
+          `Execution Time: ${
+            (() => {
+              const t = (parseInt(discord.variables.end) - parseInt(discord.variables.start)) / 1000;
+              if (t === 0) return "Instant!";
+              if (t === 1) return "1 second.";
+              if (t < 1) return t * 1000 + " ms.";
+              return t + " seconds.";
+            })()
+          }`
+      }
+    }
+  ]
+}));
+}
